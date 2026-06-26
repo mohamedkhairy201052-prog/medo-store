@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MEDO STORE - Game Top-Up</title>
+    <!-- Google Fonts & FontAwesome Icons -->
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&family=Poppins:wght@400;600;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        :root {
+            --bg-color: #f4f7fc;          
+            --card-bg: rgba(255, 255, 255, 0.85); 
+            --card-border: rgba(255, 255, 255, 0.6);
+            --primary-yellow: #ffd60a;    
+            --primary-blue: #0071e3;      
+            --accent-purple: #7209b7;     
+            --text-main: #1d1d1f;         
+            --text-muted: #515154;        
+            --nav-height: 70px;
+            --transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            --whatsapp-color: #25d366;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Cairo', 'Poppins', sans-serif; scroll-behavior: smooth; }
+        body { background-color: var(--bg-color); color: var(--text-main); overflow-x: hidden; position: relative; min-height: 100vh; }
+
+        /* --- BACKGROUND CANVAS --- */
+        #bgCanvas { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; }
+        .wrapper { position: relative; z-index: 2; }
+
+        /* --- PRELOADER --- */
+        #preloader { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: var(--bg-color); z-index: 9999; display: flex; justify-content: center; align-items: center; transition: opacity 0.4s ease, visibility 0.4s ease; }
+        .spinner { width: 50px; height: 50px; border: 5px solid rgba(0, 0, 0, 0.03); border-top: 5px solid var(--primary-blue); border-bottom: 5px solid var(--primary-yellow); border-radius: 50%; animation: spin 0.6s linear infinite; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        /* --- NAVBAR --- */
+        header { position: fixed; top: 0; width: 100%; height: var(--nav-height); background: rgba(255, 255, 255, 0.75); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border-bottom: 1px solid var(--card-border); z-index: 100; display: flex; align-items: center; justify-content: space-between; padding: 0 2rem; box-shadow: 0 4px 20px rgba(0, 0, 0, 0.02); }
+        .logo { font-size: 1.7rem; font-weight: 900; text-transform: uppercase; background: linear-gradient(45deg, var(--primary-blue), #ff007f); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .nav-actions { display: flex; align-items: center; gap: 1.2rem; }
+        .menu-toggle { font-size: 1.3rem; cursor: pointer; color: var(--text-main); transition: var(--transition); background: #ffffff; border: 1px solid var(--card-border); width: 42px; height: 42px; display: flex; align-items: center; justify-content: center; border-radius: 50%; }
+
+        /* --- SIDEBAR --- */
+        .sidebar { position: fixed; top: 0; bottom: 0; width: 290px; background: rgba(255, 255, 255, 0.9); backdrop-filter: blur(20px); border-inline-end: 1px solid var(--card-border); z-index: 200; padding: 2rem 1.5rem; display: flex; flex-direction: column; gap: 1.5rem; transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1); }
+        html[dir="rtl"] .sidebar { right: 0; transform: translateX(100%); }
+        html[dir="ltr"] .sidebar { left: 0; transform: translateX(-100%); }
+        .sidebar.active { transform: translateX(0) !important; }
+        .sidebar-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(0,0,0,0.05); padding-bottom: 1rem; }
+        .close-sidebar { font-size: 1.2rem; cursor: pointer; color: var(--text-muted); background: #ffffff; width: 35px; height: 35px; display: flex; align-items: center; justify-content: center; border-radius: 50%; }
+        .nav-links { list-style: none; display: flex; flex-direction: column; gap: 0.5rem; }
+        .nav-links a { display: flex; align-items: center; gap: 0.8rem; color: var(--text-main); text-decoration: none; padding: 0.8rem 1rem; border-radius: 14px; font-weight: 700; transition: var(--transition); }
+        .nav-links a:hover, .nav-links li.active > a { background: linear-gradient(90deg, rgba(0, 113, 227, 0.1), transparent); color: var(--primary-blue); }
+        .submenu { list-style: none; padding-inline-start: 2rem; margin-top: 0.3rem; display: flex; flex-direction: column; gap: 0.2rem; }
+        .submenu a { padding: 0.5rem 0.8rem; font-size: 0.85rem; color: var(--text-muted); text-decoration: none; display: block; }
+        .submenu a:hover { color: var(--text-main); background: var(--primary-yellow); border-radius: 8px; }
+        .sidebar-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.08); z-index: 150; display: none; backdrop-filter: blur(5px); }
+        .sidebar-overlay.active { display: block; }
+
+        /* --- HERO SECTION --- */
+        .hero { margin-top: var(--nav-height); padding: 5rem 1.5rem 2rem 1.5rem; text-align: center; }
+        .hero h1 { font-size: 4rem; font-weight: 900; margin-bottom: 0.8rem; color: var(--text-main); }
+        .hero-tagline { font-size: 1.3rem; font-weight: 800; margin-bottom: 2rem; background: linear-gradient(45deg, var(--primary-yellow), #ffb703); display: inline-block; padding: 0.5rem 1.5rem; border-radius: 50px; color: #000; box-shadow: 0 8px 25px rgba(255, 214, 10, 0.3); }
+        .hero-desc { max-width: 620px; margin: 0 auto 2.5rem auto; color: var(--text-muted); line-height: 1.8; font-size: 1.1rem; font-weight: 600; }
+        
+        /* --- BUTTONS --- */
+        .btn { display: inline-flex; align-items: center; gap: 0.8rem; padding: 1rem 2.4rem; border-radius: 16px; font-weight: 800; text-decoration: none; transition: var(--transition); cursor: pointer; border: none; font-size: 1.05rem; box-shadow: 0 6px 20px rgba(0,0,0,0.04); }
+        .btn:active { transform: scale(0.95); }
+        .btn-primary { background: var(--primary-blue); color: white; width: 100%; justify-content: center; }
+        .btn-primary:hover { background: #0062c4; transform: translateY(-4px); }
+        .btn-whatsapp { background: var(--whatsapp-color); color: white; }
+        .btn-whatsapp:hover { background: #20ba5a; transform: translateY(-4px); box-shadow: 0 10px 25px rgba(37, 211, 102, 0.3); }
+
+        /* --- FEATURES --- */
+        .features { padding: 2rem 1.5rem; max-width: 1100px; margin: 0 auto; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 2rem; }
+        .feature-card { background: var(--card-bg); border: 1px solid var(--card-border); backdrop-filter: blur(20px); padding: 2.5rem 1.5rem; border-radius: 24px; text-align: center; box-shadow: 0 10px 30px rgba(0,0,0,0.01); }
+        .feature-card i { font-size: 2.2rem; color: var(--primary-blue); margin-bottom: 1.2rem; background: #ffffff; border: 1px solid var(--card-border); width: 70px; height: 70px; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; }
+        .feature-card h3 { font-size: 1.2rem; font-weight: 800; }
+
+        /* --- GAMES SECTION --- */
+        .games-section { padding: 3rem 1.5rem; max-width: 950px; margin: 0 auto; text-align: center; }
+        .section-title { font-size: 2.4rem; margin-bottom: 3.5rem; font-weight: 900; }
+        .games-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 3rem; }
+        .game-card { background: var(--card-bg); border: 1px solid var(--card-border); backdrop-filter: blur(20px); border-radius: 32px; overflow: hidden; transition: var(--transition); display: flex; flex-direction: column; box-shadow: 0 15px 35px rgba(0,0,0,0.02); }
+        .game-card:hover { transform: translateY(-8px); }
+        
+        .game-img-box { width: 100%; height: 220px; overflow: hidden; position: relative; background: #1a1b23; display: flex; align-items: center; justify-content: center; }
+        .game-img-box img { width: 100%; height: 100%; object-fit: cover; transition: var(--transition); }
+        .game-card:hover .game-img-box img { transform: scale(1.08); }
+        
+        .game-info { padding: 2.2rem; flex-grow: 1; display: flex; flex-direction: column; gap: 1.5rem; }
+        .game-info h3 { font-size: 1.6rem; font-weight: 900; }
+        .game-actions { display: flex; flex-direction: column; gap: 0.8rem; }
+
+        /* --- MODAL POPUP --- */
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.4); backdrop-filter: blur(10px);
+            z-index: 1000; display: none; align-items: center; justify-content: center;
+            padding: 1rem; overflow-y: auto;
+        }
+        .modal-card {
+            background: #ffffff; border-radius: 28px; width: 100%; max-width: 520px;
+            padding: 2rem; box-shadow: 0 20px 50px rgba(0,0,0,0.15);
+            animation: modalScale 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            position: relative; max-height: 92vh; overflow-y: auto;
+        }
+        @keyframes modalScale { from { transform: scale(0.8); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+        
+        .close-modal { position: absolute; top: 1.2rem; left: 1.2rem; font-size: 1.2rem; cursor: pointer; color: var(--text-muted); background: #f5f5f7; width: 35px; height: 35px; display: flex; align-items: center; justify-content: center; border-radius: 50%; }
+        .modal-card h3 { font-size: 1.5rem; font-weight: 900; margin-bottom: 1.2rem; display: flex; align-items: center; gap: 0.5rem; color: var(--primary-blue); }
+        
+        .form-group { margin-bottom: 1rem; display: flex; flex-direction: column; gap: 0.4rem; }
+        .form-group label { font-weight: 700; font-size: 0.95rem; }
+        .form-group input, .form-group select { padding: 0.85rem 1.2rem; border: 1px solid #e1e1e7; border-radius: 12px; font-size: 1rem; width: 100%; outline: none; background: #f8f9fa; }
+        .form-group input:focus, .form-group select:focus { border-color: var(--primary-blue); background: #fff; }
+
+        .pkg-cat-title { font-weight: 800; font-size: 1rem; margin: 1rem 0 0.5rem 0; color: #333; border-inline-start: 4px solid var(--primary-blue); padding-inline-start: 8px; }
+        .freefire-style .pkg-cat-title { border-inline-start-color: #dc3545; }
+
+        .package-list { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.6rem; margin-bottom: 1rem; }
+        .package-item { background: #f8f9fa; border: 1px solid #e1e1e7; padding: 0.75rem; border-radius: 14px; text-align: center; cursor: pointer; font-weight: 700; transition: 0.2s; font-size: 0.9rem; line-height: 1.4; }
+        .package-item:hover { border-color: var(--primary-blue); background: rgba(0,113,227,0.03); }
+        .package-item.selected { background: var(--primary-blue); color: white; border-color: var(--primary-blue); box-shadow: 0 5px 15px rgba(0,113,227,0.2); }
+
+        /* وسائل الدفع */
+        .pay-options { display: grid; grid-template-columns: 1fr; gap: 0.6rem; margin-bottom: 1.2rem; }
+        .pay-method { border: 1px solid #e1e1e7; background: #f8f9fa; padding: 0.9rem; border-radius: 12px; display: flex; align-items: center; gap: 0.8rem; cursor: pointer; font-weight: 700; font-size: 0.9rem; transition: 0.2s; }
+        .pay-method input { width: auto; cursor: pointer; }
+        .pay-method.selected { border-color: #2ec4b6; background: rgba(46, 196, 182, 0.05); }
+
+        /* منطقة رفع الإسكرين شوت */
+        .upload-box { border: 2px dashed #0071e3; border-radius: 12px; padding: 1rem; text-align: center; cursor: pointer; background: rgba(0, 113, 227, 0.02); margin-bottom: 1.2rem; font-weight: 700; font-size: 0.9rem; color: #0071e3; transition: 0.2s; }
+        .upload-box input { display: none; }
+
+        .modal-card.freefire-style h3 { color: #dc3545; }
+        .modal-card.freefire-style .package-item.selected { background: #dc3545; border-color: #dc3545; box-shadow: 0 5px 15px rgba(220,53,69,0.2); }
+
+        /* --- INFO SECTIONS --- */
+        .info-section { padding: 4rem 2rem; max-width: 750px; margin: 0 auto 3rem auto; text-align: center; background: var(--card-bg); border: 1px solid var(--card-border); backdrop-filter: blur(20px); border-radius: 28px; }
+        .info-section p { color: var(--text-muted); line-height: 1.9; font-size: 1.05rem; font-weight: 600; }
+        .social-icons { display: flex; justify-content: center; gap: 1.5rem; margin-top: 1rem; }
+        .social-icons a { color: white; font-size: 1.5rem; transition: var(--transition); background: var(--whatsapp-color); padding: 0.8rem 2rem; border-radius: 50px; text-decoration: none; font-weight: 800; display: inline-flex; align-items: center; gap: 0.8rem; box-shadow: 0 8px 20px rgba(37, 211, 102, 0.2); }
+        .social-icons a:hover { background: #20ba5a; transform: translateY(-4px); }
+        
+        footer { text-align: center; padding: 2.5rem; border-top: 1px solid var(--card-border); color: var(--text-muted); font-size: 0.95rem; font-weight: 600; }
+    </style>
+</head>
+<body>
+
+    <!-- خلفية الـ Canvas المتحركة بالأشكال الهندسية -->
+    <canvas id="bgCanvas"></canvas>
+
+    <div class="wrapper">
+        <!-- شاشة التحميل -->
+        <div id="preloader"><div class="spinner"></div></div>
+
+        <!-- Navigation Bar -->
+        <header>
+            <div class="logo">Medo Store</div>
+            <div class="nav-actions">
+                <div class="menu-toggle" onclick="toggleSidebar()"><i class="fa-solid fa-bars"></i></div>
+            </div>
+        </header>
+
+        <div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleSidebar()"></div>
+
+        <!-- Sidebar Menu -->
+        <nav class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <div class="logo">Medo Store</div>
+                <div class="close-sidebar" onclick="toggleSidebar()"><i class="fa-solid fa-xmark"></i></div>
+            </div>
+            <ul class="nav-links">
+                <li class="active"><a href="#home" onclick="toggleSidebar()"><i class="fa-solid fa-house"></i> <span>الرئيسية</span></a></li>
+                <li>
+                    <a href="#" onclick="event.preventDefault();"><i class="fa-solid fa-gamepad"></i> <span>ببجي موبايل</span></a>
+                    <ul class="submenu">
+                        <li><a href="#" onclick="toggleSidebar(); openModal('pubg', 'id')">شحن عن طريق ID</a></li>
+                        <li><a href="#" onclick="toggleSidebar(); openModal('pubg', 'account')">شحن عن طريق الأكونت</a></li>
+                    </ul>
+                </li>
+                <li>
+                    <a href="#" onclick="event.preventDefault();"><i class="fa-solid fa-fire"></i> <span>فري فاير</span></a>
+                    <ul class="submenu">
+                        <li><a href="#" onclick="toggleSidebar(); openModal('freefire', 'id')">شحن عن طريق ID</a></li>
+                        <li><a href="#" onclick="toggleSidebar(); openModal('freefire', 'account')">شحن عن طريق الأكونت</a></li>
+                    </ul>
+                </li>
+                <li><a href="#contact" onclick="toggleSidebar()"><i class="fa-solid fa-envelope"></i> <span>اتصل بنا</span></a></li>
+                <li><a href="#about" onclick="toggleSidebar()"><i class="fa-solid fa-circle-info"></i> <span>من نحن</span></a></li>
+            </ul>
+        </nav>
+
+        <!-- Hero Section -->
+        <section class="hero" id="home">
+            <h1>ميدو ستور</h1>
+            <div class="hero-tagline">سريع • آمن • موثوق لشحن الألعاب</div>
+            <p class="hero-desc">نحن نقدم خدمات شحن ألعاب آمنة وسريعة بأسعار تنافسية ودعم فني موثوق على مدار الساعة.</p>
+        </section>
+
+        <!-- قناة الواتساب الرسمية -->
+        <section class="info-section" id="follow">
+            <h2>تابعنا على واتساب</h2>
+            <p>اشترك في قناتنا الرسمية على واتساب لتصلك أحدث العروض والخصومات اليومية فور نزولها!</p>
+            <div class="social-icons">
+                <a href="https://whatsapp.com/channel/0029Vb5w9gV3WHTbo8xOV418" target="_blank">
+                    <i class="fa-brands fa-whatsapp"></i> <span>انضم لقناة 𝑵𝑶𝑻 𝑨𝑽𝑨𝑰𝑳𝑨𝑩𝑳𝑬 🖤</span>
+                </a>
+            </div>
+        </section>
+
+        <!-- Features Section -->
+        <section class="features">
+            <div class="feature-card"><i class="fa-solid fa-bolt"></i><h3>تسليم سريع</h3></div>
+            <div class="feature-card"><i class="fa-solid fa-shield-halved"></i><h3>دفع آمن</h3></div>
+            <div class="feature-card"><i class="fa-solid fa-award"></i><h3>خدمة موثوقة</h3></div>
+        </section>
+
+        <!-- Games Section -->
+        <section class="games-section" id="games">
+            <h2 class="section-title">الألعاب المدعومة</h2>
+            <div class="games-grid">
+                
+                <!-- PUBG Card -->
+                <div class="game-card" id="pubg">
+                    <div class="game-img-box">
+                        <img src="https://images.squarespace-cdn.com/content/v1/5ddaa7a599ec006b5b5c97ba/1628172901306-U3ZUXG8E62P0P46U3OQA/PUBG-Mobile-Logo.jpg" alt="PUBG Mobile">
+                    </div>
+                    <div class="game-info">
+                        <h3>ببجي موبايل</h3>
+                        <div class="game-actions">
+                            <button class="btn btn-primary" onclick="openModal('pubg', 'id')"><i class="fa-solid fa-id-card"></i> <span>شحن عن طريق ID</span></button>
+                            <button class="btn btn-primary" onclick="openModal('pubg', 'account')"><i class="fa-solid fa-user-gear"></i> <span>شحن عن طريق الأكونت</span></button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Free Fire Card -->
+                <div class="game-card" id="freefire">
+                    <div class="game-img-box">
+                        <img src="https://www.garena.com/garena_common/images/game/icon/freefire.jpg" alt="Free Fire">
+                    </div>
+                    <div class="game-info">
+                        <h3>فري فاير</h3>
+                        <div class="game-actions">
+                            <button class="btn btn-primary" onclick="openModal('freefire', 'id')"><i class="fa-solid fa-id-card"></i> <span>شحن عن طريق ID</span></button>
+                            <button class="btn btn-primary" onclick="openModal('freefire', 'account')"><i class="fa-solid fa-user-gear"></i> <span>شحن عن طريق الأكونت</span></button>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- من نحن -->
+        <section class="info-section" id="about">
+            <h2>من نحن</h2>
+            <p>ميدو ستور هو منصتك الأسرع والأكثر أماناً لشحن جميع ألعابك المفضلة بأسعار منافسة ودعم فني متواصل.</p>
+        </section>
+
+        <!-- قسم اتصل بنا -->
+        <section class="info-section" id="contact">
+            <h2>اتصل بنا</h2>
+            <p>هل تواجه أي مشكلة في الشحن أو التحويل؟ تواصل معنا فوراً على الدعم الفني المباشر لحل مشكلتك.</p>
+            <div style="margin-top: 1.5rem;">
+                <a href="https://wa.me/+201202332488" target="_blank" class="btn btn-whatsapp">
+                    <i class="fa-brands fa-whatsapp"></i> <span>تواصل معنا عبر الواتساب المباشر</span>
+                </a>
+            </div>
+        </section>
+
+        <footer>
+            <p>&copy; 2026 MEDO STORE. All Rights Reserved.</p>
+        </footer>
+    </div>
+
+    <!-- النافذة المنبثقة المتكاملة -->
+    <div class="modal-overlay" id="topupModal" onclick="closeModalOutside(event)">
+        <div class="modal-card" id="modalCard">
+            <div class="close-modal" onclick="closeModal()"><i class="fa-solid fa-xmark"></i></div>
+            <h3 id="modalTitle"><i class="fa-solid fa-gamepad"></i> <span>شحن اللعبة</span></h3>
+            
+            <div id="dynamicFormFields"></div>
+            <div id="modalPackagesWrapper"></div>
+
+            <label style="font-weight:700; font-size:0.95rem; display:block; margin-top:1rem; margin-bottom:0.6rem;">اختر وسيلة الدفع للتحويل:</label>
+            <div class="pay-options">
+                <div class="pay-method selected" onclick="selectPay(this, 'فودافون كاش (01023458150)')">
+                    <input type="radio" name="pay_choice" checked>
+                    <span>فودافون كاش: 01023458150</span>
+                </div>
+                <div class="pay-method" onclick="selectPay(this, 'انستا باي (tr_medo)')">
+                    <input type="radio" name="pay_choice">
+                    <span>انستا باي: tr_medo</span>
+                </div>
+                <div class="pay-method" onclick="selectPay(this, 'انستا باي رقم (01065320965)')">
+                    <input type="radio" name="pay_choice">
+                    <span>انستا باي برقم: 01065320965</span>
+                </div>
+            </div>
+
+            <label style="font-weight:700; font-size:0.95rem; display:block; margin-bottom:0.4rem;">اسكرين التحويل:</label>
+            <div class="upload-box" onclick="document.getElementById('receiptFile').click()">
+                <i class="fa-solid fa-cloud-arrow-up"></i> <span id="uploadText">اضغط لرفع إسكرين تحويل الأموال</span>
+                <input type="file" id="receiptFile" accept="image/*" onchange="fileSelected(this)">
+            </div>
+
+            <button class="btn btn-primary" id="modalSubmitBtn" onclick="submitOrder()">تأكيد الشحن الفوري 🚀</button>
+        </div>
+    </div>
+
+    <script>
+        let currentGame = "";
+        let currentType = "";
+        let selectedPackage = "";
+        let selectedPayment = "فودافون كاش (01023458150)";
+
+        window.addEventListener('load', () => {
+            setTimeout(() => {
+                const preloader = document.getElementById('preloader');
+                preloader.style.opacity = '0'; 
+                preloader.style.visibility = 'hidden';
+            }, 300);
+        });
+
+        function toggleSidebar() {
+            document.getElementById('sidebar').classList.toggle('active');
+            document.getElementById('sidebarOverlay').classList.toggle('active');
+        }
+
+        function openModal(game, type) {
+            currentGame = game;
+            currentType = type;
+            selectedPackage = "";
+            document.getElementById('uploadText').innerText = "اضغط لرفع إسكرين تحويل الأموال";
+            document.getElementById('receiptFile').value = "";
+
+            const modal = document.getElementById('topupModal');
+            const card = document.getElementById('modalCard');
+            const title = document.getElementById('modalTitle');
+            const formContainer = document.getElementById('dynamicFormFields');
+            const wrapper = document.getElementById('modalPackagesWrapper');
+            const submitBtn = document.getElementById('modalSubmitBtn');
+
+            if(type === 'id') {
+                formContainer.innerHTML = `
+                    <div class="form-group">
+                        <label>أدخل رقم الـ ID الخاص بك:</label>
+                        <input type="text" id="idInputOnly" placeholder="مثال: 512479532">
+                    </div>
+                `;
+            } else {
+                formContainer.innerHTML = `
+                    <div class="form-group">
+                        <label>نوع ربط الحساب:</label>
+                        <select id="accLoginType">
+                            <option value="فيسبوك (Facebook)">فيسبوك (Facebook)</option>
+                            <option value="جوجل (Google)">جوجل (Google)</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>الجيميل أو رقم الهاتف:</label>
+                        <input type="text" id="accUser" placeholder="مثال: example@gmail.com أو 010xxx">
+                    </div>
+                    <div class="form-group">
+                        <label>كلمة المرور (Password):</label>
+                        <input type="password" id="accPass" placeholder="••••••••">
+                    </div>
+                `;
+            }
+
+            if(game === 'pubg') {
+                card.classList.remove('freefire-style');
+                submitBtn.style.background = '#f39c12';
+                title.innerHTML = `<i class="fa-solid fa-gamepad" style="color:#f39c12;"></i> ببجي موبايل`;
+                
+                wrapper.innerHTML = `
+                    <div class="pkg-cat-title">باقات الشدات الـ (UC)</div>
+                    <div class="package-list">
+                        <div class="package-item" onclick="selectPkg(this, '60 UC')">60 UC <br><span style="font-size:0.75rem; opacity:0.6;">30 EGP</span></div>
+                        <div class="package-item" onclick="selectPkg(this, '325 UC')">325 UC <br><span style="font-size:0.75rem; opacity:0.6;">150 EGP</span></div>
+                        <div class="package-item" onclick="selectPkg(this, '660 UC')">660 UC <br><span style="font-size:0.75rem; opacity:0.6;">290 EGP</span></div>
+                        <div class="package-item" onclick="selectPkg(this, '1800 UC')">1800 UC <br><span style="font-size:0.75rem; opacity:0.6;">750 EGP</span></div>
+                    </div>
+                `;
+            } else {
+                card.classList.add('freefire-style');
+                title.innerHTML = `<i class="fa-solid fa-fire" style="color:#dc3545;"></i> فري فاير`;
+                
+                if(type === 'id') {
+                    wrapper.innerHTML = `
+                        <div class="pkg-cat-title">جواهر عن طريق الـ ID 🆔</div>
+                        <div class="package-list">
+                            <div class="package-item" onclick="selectPkg(this, '110 💎 (ID)')">110 جوهرة <br><span style="font-size:0.75rem; opacity:0.7;">55 ج</span></div>
+                            <div class="package-item" onclick="selectPkg(this, '310 💎 (ID)')">310 جوهرة <br><span style="font-size:0.75rem; opacity:0.7;">160 ج</span></div>
+                            <div class="package-item" onclick="selectPkg(this, '520 💎 (ID)')">520 جوهرة <br><span style="font-size:0.75rem; opacity:0.7;">265 ج</span></div>
+                            <div class="package-item" onclick="selectPkg(this, '580 💎 (ID)')">580 جوهرة <br><span style="font-size:0.75rem; opacity:0.7;">285 ج</span></div>
+                            <div class="package-item" onclick="selectPkg(this, '1040 💎 (ID)')">1040 جوهرة <br><span style="font-size:0.75rem; opacity:0.7;">490 ج</span></div>
+                            <div class="package-item" onclick="selectPkg(this, '2000 💎 (ID)')">2000 جوهرة <br><span style="font-size:0.75rem; opacity:0.7;">930 ج</span></div>
+                            <div class="package-item" onclick="selectPkg(this, '5070 💎 (ID)')">5070 جوهرة <br><span style="font-size:0.75rem; opacity:0.7;">2220 ج</span></div>
+                        </div>
+                        <div class="pkg-cat-title">عروض المستوى (Level Up Pass) 🆔</div>
+                        <div class="package-list">
+                            <div class="package-item" onclick="selectPkg(this, 'عرض مستوى 120💎')">120 جوهرة <br><span style="font-size:0.75rem; opacity:0.7;">25 ج</span></div>
+                            <div class="package-item" onclick="selectPkg(this, 'عرض مستوى 200💎')">200 جوهرة <br><span style="font-size:0.75rem; opacity:0.7;">40 ج</span></div>
+                            <div class="package-item" onclick="selectPkg(this, 'عرض مستوى 350💎')">350 جوهرة <br><span style="font-size:0.75rem; opacity:0.7;">60 ج</span></div>
+                            <div class="package-item" onclick="selectPkg(this, 'عرض مستوى 1270💎')">1270 جوهرة <br><span style="font-size:0.75rem; opacity:0.7;">230 ج</span></div>
+                        </div>
+                        <div class="pkg-cat-title">العضويات الاسبوعية والشهرية 🆔</div>
+                        <div class="package-list">
+                            <div class="package-item" onclick="selectPkg(this, 'عضوية اسبوعية 🆔')">اسبوعية 🆔 <br><span style="font-size:0.75rem; opacity:0.7;">125 ج</span></div>
+                            <div class="package-item" onclick="selectPkg(this, 'عضوية شهرية 🆔')">شهرية 🆔 <br><span style="font-size:0.75rem; opacity:0.7;">450 ج</span></div>
+                        </div>
+                    `;
+                } else {
+                    wrapper.innerHTML = `
+                        <div class="pkg-cat-title">جواهر أكونت (شحن داخل الحساب) 🐤💗</div>
+                        <div class="package-list">
+                            <div class="package-item" onclick="selectPkg(this, '310 💎 (أكونت)')">310 جوهرة <br><span style="font-size:0.75rem; opacity:0.7;">145 ج</span></div>
+                            <div class="package-item" onclick="selectPkg(this, '400 💎 (أكونت)')">400 جوهرة <br><span style="font-size:0.75rem; opacity:0.7;">200 ج</span></div>
+                            <div class="package-item" onclick="selectPkg(this, '520 💎 (أكونت)')">520 جوهرة <br><span style="font-size:0.75rem; opacity:0.7;">240 ج</span></div>
+                            <div class="package-item" onclick="selectPkg(this, '1060 💎 (أكونت)')">1060 جوهرة <br><span style="font-size:0.75rem; opacity:0.7;">430 ج</span></div>
+                            <div class="package-item" onclick="selectPkg(this, '2180 💎 (أكونت)')">2180 جوهرة <br><span style="font-size:0.75rem; opacity:0.7;">830 ج</span></div>
+                            <div class="package-item" onclick="selectPkg(this, '5600 💎 (أكونت)')">5600 جوهرة <br><span style="font-size:0.75rem; opacity:0.7;">1950 ج</span></div>
+                        </div>
+                        <div class="pkg-cat-title">عروض الدروبات أكونت 🎁</div>
+                        <div class="package-list">
+                            <div class="package-item" onclick="selectPkg(this, 'دروب ابو 16')">دروب 16 <br><span style="font-size:0.75rem; opacity:0.7;">35 ج</span></div>
+                            <div class="package-item" onclick="selectPkg(this, 'دروب ابو 49')">دروب ابو 49 <br><span style="font-size:0.75rem; opacity:0.7;">55 ج</span></div>
+                            <div class="package-item" onclick="selectPkg(this, 'دروب ابو 99')">دروب ابو 99 <br><span style="font-size:0.75rem; opacity:0.7;">95 ج</span></div>
+                        </div>
+                        <div class="pkg-cat-title">العضويات الاسبوعية والشهرية (أكونت) 🔥</div>
+                        <div class="package-list">
+                            <div class="package-item" onclick="selectPkg(this, 'عضوية اسبوعية أكونت')">اسبوعية أكونت <br><span style="font-size:0.75rem; opacity:0.7;">85 ج</span></div>
+                            <div class="package-item" onclick="selectPkg(this, 'عضوية شهرية أكونت')">شهرية أكونت <br><span style="font-size:0.75rem; opacity:0.7;">395 ج</span></div>
+                        </div>
+                    `;
+                }
+            }
+
+            modal.style.display = 'flex';
+        }
+
+        function closeModal() { document.getElementById('topupModal').style.display = 'none'; }
+        function closeModalOutside(e) { if(e.target.id === 'topupModal') closeModal(); }
+        function selectPkg(el, detail) {
+            document.querySelectorAll('.package-item').forEach(item => item.classList.remove('selected'));
+            el.classList.add('selected');
+            selectedPackage = detail;
+        }
+
+        // إرجاع دالة تغيير الراديو لوسائل الدفع وتلوين الكرت المختار
+        function selectPay(el, method) {
+            document.querySelectorAll('.pay-method').forEach(item => item.classList.remove('selected'));
+            el.classList.add('selected');
+            el.querySelector('input').checked = true;
+            selectedPayment = method;
+        }
+
+        function fileSelected(input) {
+            if(input.files && input.files[0]) {
+                document.getElementById('uploadText').innerText = "✅ تم اختيار اسكرين التحويل بنجاح";
+            }
+        }
+
+        function submitOrder() {
+            if(!selectedPackage) { alert("❌ من فضلك حدد باقة الشحن أولاً!"); return; }
+
+            if(currentType === 'id') {
+                const idVal = document.getElementById('idInputOnly').value.trim();
+                if(!idVal) { alert("❌ من فضلك أدخل رقم الـ ID أولاً!"); return; }
+
+                alert(`✅ تم استلام طلب الـ ID بنجاح في ميدو ستور!\n\n🎮 اللعبة: ${currentGame === 'pubg' ? 'ببجي' : 'فري فاير'}\n🔑 الـ ID الخاص بك: ${idVal}\n📦 الباقة: ${selectedPackage}\n💵 وسيلة الدفع: ${selectedPayment}\n\nجاري مراجعة إسكرين التحويل وإرسال الشحنة لحسابك! 🔥`);
+                closeModal();
+            } 
+            else if(currentType === 'account') {
+                const loginType = document.getElementById('accLoginType').value;
+                const userVal = document.getElementById('accUser').value.trim();
+                const passVal = document.getElementById('accPass').value.trim();
+
+                if(!userVal || !passVal) { alert("❌ من فضلك املأ بيانات الهاتف/الإيميل والباسورد الخاص بالحساب!"); return; }
+
+                const gameName = currentGame === 'pubg' ? 'ببجي موبايل' : 'فري فاير';
+                const messageText = `سلام عليكم يا غالي، مسجل طلب شحن أكونت من ميدو ستور:\n\n🎮 اللعبة: ${gameName}\n🌐 نوع الربط: ${loginType}\n📧 الهاتف/الإيميل: ${userVal}\n🔑 الباسورد: ${passVal}\n📦 الباقة المطلوبة: ${selectedPackage}\n💵 وسيلة التحويل: ${selectedPayment}\n\n(مرفق مع الرسالة إسكرين تحويل الأموال لتأكيد الشحن الفوري) ✨`;
+                
+                const whatsappNumber = "+201202332488";
+                const encodedMessage = encodeURIComponent(messageText);
+                const whatsappURL = `https://wa.me/${whatsappNumber}?text=${encodedMessage}`;
+                
+                window.open(whatsappURL, '_blank');
+                closeModal();
+            }
+        }
+
+        // --- CANVAS BACKGROUND ANIMATION ---
+        const canvas = document.getElementById('bgCanvas');
+        const ctx = canvas.getContext('2d');
+        let shapesArray = [];
+        const mouse = { x: null, y: null };
+
+        window.addEventListener('mousemove', (e) => { mouse.x = e.clientX; mouse.y = e.clientY; });
+
+        function initCanvas() {
+            canvas.width = window.innerWidth; canvas.height = window.innerHeight;
+            shapesArray = [];
+            for (let i = 0; i < 25; i++) {
+                shapesArray.push({
+                    x: Math.random() * canvas.width, y: Math.random() * canvas.height,
+                    size: Math.random() * 20 + 15,
+                    type: ['circle', 'square', 'triangle'][Math.floor(Math.random() * 3)],
+                    color: ['rgba(0, 113, 227, 0.25)', 'rgba(255, 214, 10, 0.45)', 'rgba(114, 9, 183, 0.25)'][Math.floor(Math.random() * 3)],
+                    speedX: Math.random() * 1 - 0.5, speedY: Math.random() * 1 - 0.5,
+                    rotation: Math.random() * Math.PI, rotSpeed: Math.random() * 0.02 - 0.01
+                });
+            }
+        }
+
+        function drawShape(s) {
+            ctx.save(); ctx.translate(s.x, s.y); ctx.rotate(s.rotation); ctx.fillStyle = s.color; ctx.beginPath();
+            if (s.type === 'circle') ctx.arc(0, 0, s.size / 2, 0, Math.PI * 2);
+            else if (s.type === 'square') ctx.fillRect(-s.size / 2, -s.size / 2, s.size, s.size);
+            else if (s.type === 'triangle') { ctx.moveTo(0, -s.size / 2); ctx.lineTo(s.size / 2, s.size / 2); ctx.lineTo(-s.size / 2, s.size / 2); ctx.closePath(); }
+            ctx.fill(); ctx.restore();
+        }
+
+        function updateAndAnimate() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.strokeStyle = 'rgba(0, 0, 0, 0.02)';
+            
+            // إصلاح دالة رسم شبكة الخلفية التفاعلية
+            for(let i=0; i<canvas.width; i+=50){ ctx.beginPath(); ctx.moveTo(i,0); ctx.lineTo(i,canvas.height); ctx.stroke(); }
+            for(let j=0; j<canvas.height; j+=50){ ctx.beginPath(); ctx.moveTo(0,j); ctx.lineTo(canvas.width,j); ctx.stroke(); }
+
+            shapesArray.forEach(s => {
+                s.x += s.speedX; s.y += s.speedY; s.rotation += s.rotSpeed;
+                if (s.x < 0 || s.x > canvas.width) s.speedX *= -1;
+                if (s.y < 0 || s.y > canvas.height) s.speedY *= -1;
+                if (mouse.x && mouse.y) {
+                    let dx = mouse.x - s.x; let dy = mouse.y - s.y; let dist = Math.sqrt(dx*dx + dy*dy);
+                    if (dist < 180) { s.x += dx * 0.01; s.y += dy * 0.01; }
+                }
+                drawShape(s);
+            });
+            requestAnimationFrame(updateAndAnimate);
+        }
+
+        window.addEventListener('resize', initCanvas);
+        initCanvas(); updateAndAnimate();
+    </script>
+</body>
+</html>
